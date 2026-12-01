@@ -1,0 +1,1 @@
+{"auth":{"builderSecret":"dev-placeholder-not-a-real-secret"},"drip":{"amountSol":0.02,"cooldown":"10m","dailyCap":300,"minBalanceSol":0.01},"market":{"dataSize":443,"decimals":6,"swapFeeBps":200},"next":{"cacheComponents":true,"partialPrefetching":true},"solana":{"faucetUrl":"https://pm-amm-devnet.vercel.app/api/faucet","rpcUrl":"https://api.devnet.solana.com"}}

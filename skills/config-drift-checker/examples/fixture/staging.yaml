@@ -1,0 +1,24 @@
+# checkout-api — staging (planted-drift fixture)
+service:
+  name: checkout-api
+  port: 8080
+http:
+  timeoutMs: 30000
+  retries: 2
+feature:
+  newCheckout: true
+  betaBanner: "true"
+auth:
+  signingSecret: staging-fixture-secret-value-0002
+api:
+  baseUrl: https://api.example.com/
+db:
+  poolSize: 10
+log:
+  level: debug
+cors:
+  allowedOrigins:
+    - https://app.example.com
+    - https://admin.example.com
+cache:
+  ttlSeconds: 5m

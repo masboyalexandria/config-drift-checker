@@ -1,0 +1,18 @@
+# PredArena — staging (derived from the real project's config surface)
+solana:
+  rpcUrl: https://api.devnet.solana.com/
+  faucetUrl: https://pm-amm-devnet.vercel.app/api/faucet
+market:
+  swapFeeBps: 200
+  decimals: 6
+  dataSize: 443
+next:
+  cacheComponents: "true"
+  partialPrefetching: true
+drip:
+  dailyCap: 300
+  cooldown: 600000
+  amountSol: 0.02
+  minBalanceSol: 0.01
+auth:
+  builderSecret: staging-placeholder-not-a-real-secret

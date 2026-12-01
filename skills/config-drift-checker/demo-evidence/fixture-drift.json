@@ -1,0 +1,369 @@
+{
+  "tool": "config-drift-checker",
+  "version": "1.0.0",
+  "envs": [
+    {
+      "name": "dev",
+      "file": "examples/fixture/dev.json",
+      "keys": 12
+    },
+    {
+      "name": "staging",
+      "file": "examples/fixture/staging.yaml",
+      "keys": 12
+    },
+    {
+      "name": "prod",
+      "file": "examples/fixture/prod.env",
+      "keys": 10
+    }
+  ],
+  "summary": {
+    "keysCompared": 12,
+    "ok": 1,
+    "findings": 11,
+    "byClass": {
+      "MISSING": 1,
+      "VALUE-DRIFT": 4,
+      "TYPE-DRIFT": 1,
+      "EQUIVALENT": 4,
+      "SECRET-PRESENCE": 1
+    },
+    "bySeverity": {
+      "high": 5,
+      "medium": 1,
+      "low": 1,
+      "info": 4
+    },
+    "secretKeysChecked": 1,
+    "secretValuesPrinted": 0
+  },
+  "severityRules": {
+    "high": "key path matches timeout|ttl|expir|retry|retries|endpoint|url|host|port|pool|feature|flag|enable|limit|cap|max|min|quota|threshold|rate|batch|concurren|worker|replica|secret|token|password|credential|auth (behavior-changing)",
+    "low": "key path matches log|level|name|title|description|theme|color|locale|label|display|format|timezone (cosmetic)",
+    "medium": "everything else; TYPE-DRIFT is capped at medium (warning); EQUIVALENT is always info; SECRET-PRESENCE is high when absent somewhere, medium when present-but-empty"
+  },
+  "normalizationRules": [
+    "strings trimmed; \"true\"/\"false\"/\"yes\"/\"no\" coerce to boolean; numeric strings coerce to number (type change recorded)",
+    "durations: \"30s\", \"30000ms\", \"5m\", \"2h\" normalize to milliseconds; bare numbers under keys ending _ms/Ms are ms, under _s/Sec/Seconds are seconds; if another env states an explicit duration, a bare number >= 1000 reads as ms, below 1000 as seconds",
+    "URLs: scheme/host lowercased, trailing slash dropped, default ports dropped",
+    "lists: comma-separated strings split to lists; compared element-wise in order",
+    "EQUIVALENT = equal only after duration/URL/list normalization; TYPE-DRIFT = equal after bool/number coercion but raw types differ"
+  ],
+  "findings": [
+    {
+      "key": "api.baseUrl",
+      "class": "EQUIVALENT",
+      "severity": "info",
+      "detail": "differs textually, identical after normalization (https://api.example.com): dev=\"https://api.example.com\", staging=\"https://api.example.com/\", prod=\"https://api.example.com\"",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "string",
+          "raw": "https://api.example.com",
+          "normalized": "https://api.example.com"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "string",
+          "raw": "https://api.example.com/",
+          "normalized": "https://api.example.com"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "https://api.example.com",
+          "normalized": "https://api.example.com"
+        }
+      ]
+    },
+    {
+      "key": "auth.signingSecret",
+      "class": "SECRET-PRESENCE",
+      "severity": "high",
+      "detail": "secret present in dev, staging, absent in prod (values never shown)",
+      "presence": [
+        {
+          "env": "dev",
+          "present": true,
+          "empty": false
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "empty": false
+        },
+        {
+          "env": "prod",
+          "present": false,
+          "empty": null
+        }
+      ]
+    },
+    {
+      "key": "cache.ttlSeconds",
+      "class": "EQUIVALENT",
+      "severity": "info",
+      "detail": "differs textually, identical after normalization (300000ms): dev=300, staging=\"5m\", prod=\"300\"",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 300,
+          "normalized": "300000ms"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "string",
+          "raw": "5m",
+          "normalized": "300000ms"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "300",
+          "normalized": "300000ms"
+        }
+      ]
+    },
+    {
+      "key": "cors.allowedOrigins",
+      "class": "EQUIVALENT",
+      "severity": "info",
+      "detail": "differs textually, identical after normalization ([https://app.example.com, https://admin.example.com]): dev=[\"https://app.example.com\", \"https://admin.example.com\"], staging=[\"https://app.example.com\", \"https://admin.example.com\"], prod=\"https://app.example.com,https://admin.example.com\"",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "list",
+          "raw": [
+            "https://app.example.com",
+            "https://admin.example.com"
+          ],
+          "normalized": "[https://app.example.com, https://admin.example.com]"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "list",
+          "raw": [
+            "https://app.example.com",
+            "https://admin.example.com"
+          ],
+          "normalized": "[https://app.example.com, https://admin.example.com]"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "list",
+          "raw": "https://app.example.com,https://admin.example.com",
+          "normalized": "[https://app.example.com, https://admin.example.com]"
+        }
+      ]
+    },
+    {
+      "key": "db.poolSize",
+      "class": "VALUE-DRIFT",
+      "severity": "high",
+      "detail": "normalized values differ: dev=10, staging=10, prod=5",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 10,
+          "normalized": "10"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 10,
+          "normalized": "10"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "5",
+          "normalized": "5"
+        }
+      ]
+    },
+    {
+      "key": "feature.betaBanner",
+      "class": "TYPE-DRIFT",
+      "severity": "medium",
+      "detail": "same meaning, different types: dev=true (boolean), staging=\"true\" (string), prod=\"true\" (string) — strict type checks in code will treat these differently",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "boolean",
+          "raw": true,
+          "normalized": "true"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "string",
+          "raw": "true",
+          "normalized": "true"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "true",
+          "normalized": "true"
+        }
+      ]
+    },
+    {
+      "key": "feature.newCheckout",
+      "class": "MISSING",
+      "severity": "high",
+      "detail": "present in dev, staging, absent in prod",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "boolean",
+          "raw": true
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "boolean",
+          "raw": true
+        },
+        {
+          "env": "prod",
+          "present": false
+        }
+      ]
+    },
+    {
+      "key": "http.retries",
+      "class": "VALUE-DRIFT",
+      "severity": "high",
+      "detail": "normalized values differ: dev=2, staging=2, prod=0",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 2,
+          "normalized": "2"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 2,
+          "normalized": "2"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "0",
+          "normalized": "0"
+        }
+      ]
+    },
+    {
+      "key": "http.timeoutMs",
+      "class": "EQUIVALENT",
+      "severity": "info",
+      "detail": "differs textually, identical after normalization (30000ms): dev=\"30s\", staging=30000, prod=\"30000\"",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "string",
+          "raw": "30s",
+          "normalized": "30000ms"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 30000,
+          "normalized": "30000ms"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "30000",
+          "normalized": "30000ms"
+        }
+      ]
+    },
+    {
+      "key": "log.level",
+      "class": "VALUE-DRIFT",
+      "severity": "low",
+      "detail": "normalized values differ: dev=info, staging=debug, prod=info",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "string",
+          "raw": "info",
+          "normalized": "info"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "string",
+          "raw": "debug",
+          "normalized": "debug"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "info",
+          "normalized": "info"
+        }
+      ]
+    },
+    {
+      "key": "service.port",
+      "class": "VALUE-DRIFT",
+      "severity": "high",
+      "detail": "normalized values differ: dev=8080, staging=8080, prod=9090",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 8080,
+          "normalized": "8080"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 8080,
+          "normalized": "8080"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "9090",
+          "normalized": "9090"
+        }
+      ]
+    }
+  ]
+}

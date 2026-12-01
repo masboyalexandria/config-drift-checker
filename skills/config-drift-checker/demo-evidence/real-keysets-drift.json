@@ -1,0 +1,104 @@
+{
+  "tool": "config-drift-checker",
+  "version": "1.0.0",
+  "envs": [
+    {
+      "name": "predarena",
+      "file": "examples/real-keysets/predarena.env",
+      "keys": 2
+    },
+    {
+      "name": "token-radar",
+      "file": "examples/real-keysets/token-radar.env",
+      "keys": 1
+    }
+  ],
+  "summary": {
+    "keysCompared": 3,
+    "ok": 0,
+    "findings": 3,
+    "byClass": {
+      "MISSING": 2,
+      "VALUE-DRIFT": 0,
+      "TYPE-DRIFT": 0,
+      "EQUIVALENT": 0,
+      "SECRET-PRESENCE": 1
+    },
+    "bySeverity": {
+      "high": 2,
+      "medium": 1,
+      "low": 0,
+      "info": 0
+    },
+    "secretKeysChecked": 1,
+    "secretValuesPrinted": 0
+  },
+  "severityRules": {
+    "high": "key path matches timeout|ttl|expir|retry|retries|endpoint|url|host|port|pool|feature|flag|enable|limit|cap|max|min|quota|threshold|rate|batch|concurren|worker|replica|secret|token|password|credential|auth (behavior-changing)",
+    "low": "key path matches log|level|name|title|description|theme|color|locale|label|display|format|timezone (cosmetic)",
+    "medium": "everything else; TYPE-DRIFT is capped at medium (warning); EQUIVALENT is always info; SECRET-PRESENCE is high when absent somewhere, medium when present-but-empty"
+  },
+  "normalizationRules": [
+    "strings trimmed; \"true\"/\"false\"/\"yes\"/\"no\" coerce to boolean; numeric strings coerce to number (type change recorded)",
+    "durations: \"30s\", \"30000ms\", \"5m\", \"2h\" normalize to milliseconds; bare numbers under keys ending _ms/Ms are ms, under _s/Sec/Seconds are seconds; if another env states an explicit duration, a bare number >= 1000 reads as ms, below 1000 as seconds",
+    "URLs: scheme/host lowercased, trailing slash dropped, default ports dropped",
+    "lists: comma-separated strings split to lists; compared element-wise in order",
+    "EQUIVALENT = equal only after duration/URL/list normalization; TYPE-DRIFT = equal after bool/number coercion but raw types differ"
+  ],
+  "findings": [
+    {
+      "key": "MAKEFUN_OUTPUT_DIR",
+      "class": "MISSING",
+      "severity": "medium",
+      "detail": "present in token-radar, absent in predarena",
+      "values": [
+        {
+          "env": "predarena",
+          "present": false
+        },
+        {
+          "env": "token-radar",
+          "present": true,
+          "type": "string",
+          "raw": "/output"
+        }
+      ]
+    },
+    {
+      "key": "NEXT_PUBLIC_SOLANA_RPC_URL",
+      "class": "MISSING",
+      "severity": "high",
+      "detail": "present in predarena, absent in token-radar",
+      "values": [
+        {
+          "env": "predarena",
+          "present": true,
+          "type": "string",
+          "raw": "https://api.devnet.solana.com"
+        },
+        {
+          "env": "token-radar",
+          "present": false
+        }
+      ]
+    },
+    {
+      "key": "PREDARENA_BUILDER_SECRET",
+      "class": "SECRET-PRESENCE",
+      "severity": "high",
+      "detail": "secret present in predarena, absent in token-radar (values never shown)",
+      "presence": [
+        {
+          "env": "predarena",
+          "present": true,
+          "empty": false
+        },
+        {
+          "env": "token-radar",
+          "present": false,
+          "empty": null
+        }
+      ]
+    }
+  ]
+}

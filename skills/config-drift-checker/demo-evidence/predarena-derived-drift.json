@@ -1,0 +1,368 @@
+{
+  "tool": "config-drift-checker",
+  "version": "1.0.0",
+  "envs": [
+    {
+      "name": "dev",
+      "file": "examples/predarena-derived/dev.json",
+      "keys": 12
+    },
+    {
+      "name": "staging",
+      "file": "examples/predarena-derived/staging.yaml",
+      "keys": 12
+    },
+    {
+      "name": "prod",
+      "file": "examples/predarena-derived/prod.env",
+      "keys": 11
+    }
+  ],
+  "summary": {
+    "keysCompared": 12,
+    "ok": 1,
+    "findings": 11,
+    "byClass": {
+      "MISSING": 0,
+      "VALUE-DRIFT": 2,
+      "TYPE-DRIFT": 6,
+      "EQUIVALENT": 2,
+      "SECRET-PRESENCE": 1
+    },
+    "bySeverity": {
+      "high": 2,
+      "medium": 7,
+      "low": 0,
+      "info": 2
+    },
+    "secretKeysChecked": 1,
+    "secretValuesPrinted": 0
+  },
+  "severityRules": {
+    "high": "key path matches timeout|ttl|expir|retry|retries|endpoint|url|host|port|pool|feature|flag|enable|limit|cap|max|min|quota|threshold|rate|batch|concurren|worker|replica|secret|token|password|credential|auth (behavior-changing)",
+    "low": "key path matches log|level|name|title|description|theme|color|locale|label|display|format|timezone (cosmetic)",
+    "medium": "everything else; TYPE-DRIFT is capped at medium (warning); EQUIVALENT is always info; SECRET-PRESENCE is high when absent somewhere, medium when present-but-empty"
+  },
+  "normalizationRules": [
+    "strings trimmed; \"true\"/\"false\"/\"yes\"/\"no\" coerce to boolean; numeric strings coerce to number (type change recorded)",
+    "durations: \"30s\", \"30000ms\", \"5m\", \"2h\" normalize to milliseconds; bare numbers under keys ending _ms/Ms are ms, under _s/Sec/Seconds are seconds; if another env states an explicit duration, a bare number >= 1000 reads as ms, below 1000 as seconds",
+    "URLs: scheme/host lowercased, trailing slash dropped, default ports dropped",
+    "lists: comma-separated strings split to lists; compared element-wise in order",
+    "EQUIVALENT = equal only after duration/URL/list normalization; TYPE-DRIFT = equal after bool/number coercion but raw types differ"
+  ],
+  "findings": [
+    {
+      "key": "auth.builderSecret",
+      "class": "SECRET-PRESENCE",
+      "severity": "high",
+      "detail": "secret present in dev, staging, absent in prod (values never shown)",
+      "presence": [
+        {
+          "env": "dev",
+          "present": true,
+          "empty": false
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "empty": false
+        },
+        {
+          "env": "prod",
+          "present": false,
+          "empty": null
+        }
+      ]
+    },
+    {
+      "key": "drip.amountSol",
+      "class": "TYPE-DRIFT",
+      "severity": "medium",
+      "detail": "same meaning, different types: dev=0.02 (number), staging=0.02 (number), prod=\"0.02\" (string) — strict type checks in code will treat these differently",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 0.02,
+          "normalized": "0.02"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 0.02,
+          "normalized": "0.02"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "0.02",
+          "normalized": "0.02"
+        }
+      ]
+    },
+    {
+      "key": "drip.cooldown",
+      "class": "EQUIVALENT",
+      "severity": "info",
+      "detail": "differs textually, identical after normalization (600000ms): dev=\"10m\", staging=600000, prod=\"600s\"",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "string",
+          "raw": "10m",
+          "normalized": "600000ms"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 600000,
+          "normalized": "600000ms"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "600s",
+          "normalized": "600000ms"
+        }
+      ]
+    },
+    {
+      "key": "drip.dailyCap",
+      "class": "VALUE-DRIFT",
+      "severity": "high",
+      "detail": "normalized values differ: dev=300, staging=300, prod=100",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 300,
+          "normalized": "300"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 300,
+          "normalized": "300"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "100",
+          "normalized": "100"
+        }
+      ]
+    },
+    {
+      "key": "drip.minBalanceSol",
+      "class": "TYPE-DRIFT",
+      "severity": "medium",
+      "detail": "same meaning, different types: dev=0.01 (number), staging=0.01 (number), prod=\"0.01\" (string) — strict type checks in code will treat these differently",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 0.01,
+          "normalized": "0.01"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 0.01,
+          "normalized": "0.01"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "0.01",
+          "normalized": "0.01"
+        }
+      ]
+    },
+    {
+      "key": "market.dataSize",
+      "class": "TYPE-DRIFT",
+      "severity": "medium",
+      "detail": "same meaning, different types: dev=443 (number), staging=443 (number), prod=\"443\" (string) — strict type checks in code will treat these differently",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 443,
+          "normalized": "443"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 443,
+          "normalized": "443"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "443",
+          "normalized": "443"
+        }
+      ]
+    },
+    {
+      "key": "market.decimals",
+      "class": "TYPE-DRIFT",
+      "severity": "medium",
+      "detail": "same meaning, different types: dev=6 (number), staging=6 (number), prod=\"6\" (string) — strict type checks in code will treat these differently",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 6,
+          "normalized": "6"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 6,
+          "normalized": "6"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "6",
+          "normalized": "6"
+        }
+      ]
+    },
+    {
+      "key": "market.swapFeeBps",
+      "class": "TYPE-DRIFT",
+      "severity": "medium",
+      "detail": "same meaning, different types: dev=200 (number), staging=200 (number), prod=\"200\" (string) — strict type checks in code will treat these differently",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "number",
+          "raw": 200,
+          "normalized": "200"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "number",
+          "raw": 200,
+          "normalized": "200"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "200",
+          "normalized": "200"
+        }
+      ]
+    },
+    {
+      "key": "next.cacheComponents",
+      "class": "TYPE-DRIFT",
+      "severity": "medium",
+      "detail": "same meaning, different types: dev=true (boolean), staging=\"true\" (string), prod=\"true\" (string) — strict type checks in code will treat these differently",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "boolean",
+          "raw": true,
+          "normalized": "true"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "string",
+          "raw": "true",
+          "normalized": "true"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "true",
+          "normalized": "true"
+        }
+      ]
+    },
+    {
+      "key": "next.partialPrefetching",
+      "class": "VALUE-DRIFT",
+      "severity": "medium",
+      "detail": "normalized values differ: dev=true, staging=true, prod=false",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "boolean",
+          "raw": true,
+          "normalized": "true"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "boolean",
+          "raw": true,
+          "normalized": "true"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "false",
+          "normalized": "false"
+        }
+      ]
+    },
+    {
+      "key": "solana.rpcUrl",
+      "class": "EQUIVALENT",
+      "severity": "info",
+      "detail": "differs textually, identical after normalization (https://api.devnet.solana.com): dev=\"https://api.devnet.solana.com\", staging=\"https://api.devnet.solana.com/\", prod=\"https://api.devnet.solana.com\"",
+      "values": [
+        {
+          "env": "dev",
+          "present": true,
+          "type": "string",
+          "raw": "https://api.devnet.solana.com",
+          "normalized": "https://api.devnet.solana.com"
+        },
+        {
+          "env": "staging",
+          "present": true,
+          "type": "string",
+          "raw": "https://api.devnet.solana.com/",
+          "normalized": "https://api.devnet.solana.com"
+        },
+        {
+          "env": "prod",
+          "present": true,
+          "type": "string",
+          "raw": "https://api.devnet.solana.com",
+          "normalized": "https://api.devnet.solana.com"
+        }
+      ]
+    }
+  ]
+}
